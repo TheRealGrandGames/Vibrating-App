@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VibeControl Pro</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            background-color: #050505;
+            color: #f8fafc;
+            font-family: system-ui, -apple-system, sans-serif;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            transition: background-color 0.2s;
+        }
+
+        /* Screen Shake Animation */
+        @keyframes shake {
+            0% { transform: translate(1px, 1px) rotate(0deg); }
+            10% { transform: translate(-1px, -2px) rotate(-1deg); }
+            20% { transform: translate(-3px, 0px) rotate(1deg); }
+            30% { transform: translate(3px, 2px) rotate(0deg); }
+            40% { transform: translate(1px, -1px) rotate(1deg); }
+            50% { transform: translate(-1px, 2px) rotate(-1deg); }
+            60% { transform: translate(-3px, 1px) rotate(0deg); }
+            70% { transform: translate(3px, 1px) rotate(-1deg); }
+            80% { transform: translate(-1px, -1px) rotate(1deg); }
+            90% { transform: translate(1px, 2px) rotate(0deg); }
+            100% { transform: translate(1px, -2px) rotate(-1deg); }
+        }
+
+        .shaking {
+            animation: shake 0.1s infinite;
+        }
+
+        .vibe-active-bg {
+            background-color: #1a0b2e;
+        }
+
+        .slider-thumb::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 24px;
+            width: 24px;
+            border-radius: 50%;
+            background: #d4d4d8;
+            border: 3px solid #7c3aed;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body id="body" class="min-h-[120vh] flex flex-col items-center py-12 px-6">
+
+    <header class="text-center mb-10">
+        <h1 class="text-4xl font-black tracking-tighter text-white">
+            VIBE <span class="text-purple-500">MAX</span>
+        </h1>
+        <p class="text-slate-500 text-sm">Haptic Feedback Simulator</p>
+    </header>
+
+    <!-- Main Controller -->
+    <div id="vibeContainer" class="relative mb-12">
+        <button 
+            id="vibeBtn" 
+            class="w-64 h-64 rounded-full bg-slate-900 border-8 border-slate-800 flex flex-col items-center justify-center transition-all duration-75 active:scale-95 touch-none select-none"
+            style="box-shadow: 0 0 0 0 rgba(124, 58, 237, 0);"
+        >
+            <div id="innerCircle" class="w-48 h-48 rounded-full bg-gradient-to-tr from-purple-600 to-indigo-600 flex items-center justify-center shadow-inner">
+                <span id="btnText" class="font-black text-xl tracking-widest text-white">HOLD</span>
+            </div>
+        </button>
+    </div>
+
+    <!-- Controls -->
+    <div class="w-full max-w-sm space-y-10 bg-slate-900/50 p-8 rounded-[2.5rem] border border-slate-800 backdrop-blur-sm">
+        
+        <div class="space-y-4">
+            <div class="flex justify-between items-end">
+                <label class="text-xs font-bold text-slate-400 uppercase tracking-widest">Intensity</label>
+                <span id="valDisplay" class="text-2xl font-mono font-bold text-purple-400">200ms</span>
+            </div>
+            <input 
+                type="range" 
+                id="intensity" 
+                min="20" 
+                max="500" 
+                value="200" 
+                class="w-full h-2 bg-slate-800 rounded-lg appearance-none outline-none slider-thumb"
+            >
+        </div>
+
+        <div class="flex items-center justify-between">
+            <span class="text-sm font-bold text-slate-300">Continuous Buzz</span>
+            <label class="relative inline-flex items-center cursor-pointer">
+                <input type="checkbox" id="modeToggle" class="sr-only peer" checked>
+                <div class="w-11 h-6 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-purple-600"></div>
+            </label>
+        </div>
+    </div>
+
+    <!-- Context Info -->
+    <div class="mt-12 text-center max-w-xs">
+        <p class="text-slate-600 text-[10px] uppercase leading-relaxed tracking-widest">
+            Note: Browsers often block vibration inside previews. Use the shake effect to test intensity. 
+            Scroll down for more info.
+        </p>
+    </div>
+
+    <div class="h-64 mt-12 flex items-center justify-center border-t border-slate-900 w-full text-slate-800 font-bold italic">
+        KEEP SCROLLING...
+    </div>
+
+    <script>
+        const body = document.getElementById('body');
+        const btn = document.getElementById('vibeBtn');
+        const innerCircle = document.getElementById('innerCircle');
+        const intensity = document.getElementById('intensity');
+        const valDisplay = document.getElementById('valDisplay');
+        const modeToggle = document.getElementById('modeToggle');
+        const btnText = document.getElementById('btnText');
+
+        let vibeInterval = null;
+        let active = false;
+
+        intensity.oninput = () => {
+            valDisplay.innerText = intensity.value + 'ms';
+        };
+
+        function startVibe() {
+            if (active) return;
+            active = true;
+
+            // Visuals
+            body.classList.add('shaking', 'vibe-active-bg');
+            btn.style.borderColor = '#7c3aed';
+            btn.style.boxShadow = '0 0 40px rgba(124, 58, 237, 0.4)';
+            btnText.innerText = "VIBING";
+            innerCircle.classList.add('animate-pulse');
+
+            const pulse = parseInt(intensity.value);
+            const continuous = modeToggle.checked;
+
+            const trigger = () => {
+                // Try to vibrate
+                if (navigator.vibrate) {
+                    if (continuous) {
+                        navigator.vibrate(pulse);
+                    } else {
+                        navigator.vibrate([pulse, 50]);
+                    }
+                }
+            };
+
+            trigger();
+            vibeInterval = setInterval(trigger, continuous ? pulse - 5 : pulse + 50);
+        }
+
+        function stopVibe() {
+            active = false;
+            clearInterval(vibeInterval);
+            if (navigator.vibrate) navigator.vibrate(0);
+
+            // Reset Visuals
+            body.classList.remove('shaking', 'vibe-active-bg');
+            btn.style.borderColor = '#1e293b';
+            btn.style.boxShadow = '0 0 0 0 rgba(124, 58, 237, 0)';
+            btnText.innerText = "HOLD";
+            innerCircle.classList.remove('animate-pulse');
+        }
+
+        // Touch handlers
+        btn.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            startVibe();
+        }, { passive: false });
+
+        btn.addEventListener('touchend', stopVibe);
+        btn.addEventListener('touchcancel', stopVibe);
+
+        // Mouse handlers
+        btn.addEventListener('mousedown', startVibe);
+        window.addEventListener('mouseup', stopVibe);
+
+        // Handle visibility (don't vibrate in background)
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) stopVibe();
+        });
+    </script>
+</body>
+</html>
+
